@@ -7,7 +7,7 @@ name: Windows build
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/adoring-darwin-k4j2zt]
   pull_request:
   workflow_dispatch:
 
@@ -35,6 +35,16 @@ jobs:
         # RustCord, the uninstaller and the setup program, in release mode.
         shell: cmd
         run: build-installer.cmd
+
+      - name: Keep the installer and the program
+        uses: actions/upload-artifact@v4
+        with:
+          name: RustCord-windows
+          path: |
+            dist/RustCordSetup-*.exe
+            dist/RustCordSetup-*.exe.sha256
+            target/release/rustcord.exe
+          if-no-files-found: error
 
       - name: Test
         run: cargo test --locked --workspace
