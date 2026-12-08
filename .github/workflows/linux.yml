@@ -1,0 +1,89 @@
+# Builds RustCord for Linux on GitHub's machines. Every push gets a download
+# under the run's "Artifacts"; a published release also gets the .tar.gz
+# attached next to the Windows installer.
+name: Linux build
+
+on:
+  push:
+    branches: [main, linux]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # The oldest supported Ubuntu with WebKitGTK 4.1: the binary then runs on
+    # Ubuntu 22.04+, Debian 12+, Fedora 36+ and other distributions this new.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install the system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config cmake nasm \
+            libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libasound2-dev libdbus-1-dev libssl-dev libxdo-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        # The badge registry's address comes from a repository secret, like
+        # registry-url.local on Windows; without it the build has no registry.
+        env:
+          RUSTCORD_REGISTRY_URL: ${{ secrets.RUSTCORD_REGISTRY_URL }}
+        run: cargo build --locked --release -p rustcord
+
+      - name: Package
+        run: sh packaging/linux/package.sh
+
+      - name: Memory check
+        # How much RAM the build holds on Linux (the demo on a virtual screen,
+        # sampled for 75 s), in the run's summary. For information only: it
+        # never fails the build.
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb libxkbcommon-x11-0 libgl1-mesa-dri libglx-mesa0 libegl-mesa0
+          sh packaging/linux/memory-check.sh target/release/rustcord 75
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rustcord-linux-x86_64
+          path: |
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
+
+      - name: Test
+        run: cargo test --locked -p discord -p rencord -p voice -p rustcord
+
+  release:
+    # The only job that may write to the repository: it attaches what `build`
+    # made, and runs nothing from the repository itself.
+    needs: build
+    # As before, the build is attached even when a later step of `build` (the
+    # tests) failed. Without a build there is nothing to download, and this fails.
+    if: ${{ !cancelled() && github.event_name == 'release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rustcord-linux-x86_64
+          path: dist
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/*.tar.gz dist/*.tar.gz.sha256 --clobber

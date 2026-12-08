@@ -1,9 +1,35 @@
-# build output
-/target/
-*.exe
-*.pdb
-
-# local runtime files (never commit sign-in data)
+/target
+/dist
+**/*.rs.bk
 *.log
-token.txt
-settings.json
+
+# Kept on the building PC: the registry's address and its Cloudflare
+# deployment (server/README.md), and wrangler's local state.
+/registry-url.local
+/server/wrangler.toml
+/server/pages/wrangler.toml
+.wrangler/
+node_modules/
+
+# Kept on the developer's PC only: the promo-video tooling, a disk-space
+# helper (and what it leaves behind), the icon-font builder's environment.
+/trailer/
+/free-disk-space.cmd
+rustcord.exe.keep
+/apps/rustcord/fonts/discord-icons-src/fontenv/
+
+# gg sans weights RustCord doesn't build in (build.rs lists the ones it does).
+/apps/rustcord/fonts/rrsans/rrsansextrabold*.ttf
+/apps/rustcord/fonts/rrsans/rrsansmediumitalic.ttf
+/apps/rustcord/fonts/rrsans/rrsansmonobold.ttf
+/apps/rustcord/fonts/rrsans/rrsanssemibolditalic.ttf
+
+# Left over from downloading a crate to vendor it.
+/crates/vendor/*/.cargo-ok
+/crates/vendor/*/.cargo_vcs_info.json
+/crates/vendor/*/Cargo.lock
+
+# Editors and assistants.
+.claude/
+.vscode/
+.idea/

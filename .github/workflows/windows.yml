@@ -1,0 +1,40 @@
+# Builds and tests RustCord on Windows on GitHub's machines, the way the
+# README's Quick Start builds it from source, so a change that breaks the
+# Windows build shows up on its pull request. It builds the installer too,
+# with build-installer.cmd, but keeps nothing: the releases' installer is
+# built and published from the maintainer's PC.
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check Cargo.lock is up to date
+        # build-installer.cmd would quietly update it (a version bump needs
+        # that on the maintainer's PC); here it must already match.
+        run: cargo fetch --locked
+
+      - name: Build the installer
+        # RustCord, the uninstaller and the setup program, in release mode.
+        shell: cmd
+        run: build-installer.cmd
+
+      - name: Test
+        run: cargo test --locked --workspace

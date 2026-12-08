@@ -1,0 +1,25 @@
+[package]
+name = "discord"
+description = "Minimal Discord REST and gateway client used by RustCord"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+log = "0.4"
+rand = "0.8"
+# native-tls-alpn: offer HTTP/2 when connecting, so Discord's API is spoken
+# over HTTP/2 as a browser speaks it (without it, only HTTP/1.1).
+reqwest = { version = "0.12", features = ["json", "multipart", "stream", "native-tls-alpn", "socks"] }
+# Upload bodies read from disk while they are sent.
+bytes = "1.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+tokio = { version = "1", features = ["rt", "macros", "time", "sync", "fs", "io-util", "net"] }
+tokio-tungstenite = { version = "0.24", features = ["native-tls"] }
+# Gateway zlib-stream: READY for a big account is several times smaller.
+flate2 = "1"
