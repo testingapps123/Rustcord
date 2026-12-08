@@ -8,11 +8,14 @@ name: Windows build
 on:
   push:
     branches: [main, claude/adoring-darwin-k4j2zt]
+    # A version tag (v0.4.47-drover.1) also publishes a GitHub Release.
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # write: a tag's build creates its Release.
+  contents: write
 
 jobs:
   build:
@@ -45,6 +48,17 @@ jobs:
             dist/RustCordSetup-*.exe.sha256
             target/release/rustcord.exe
           if-no-files-found: error
+
+      - name: Publish the Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/RustCordSetup-*.exe dist/RustCordSetup-*.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" --prerelease --title "RustCord $TAG" \
+            --notes "RustCord for Windows with Drover (proxy and voice UDP trick: Settings → RustCord → Drover). Run RustCordSetup; the installer isn't signed, so SmartScreen may warn: More info → Run anyway."
 
       - name: Test
         run: cargo test --locked --workspace
